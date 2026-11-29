@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Package, Link2, Store, ArrowRight, UserPlus } from "lucide-react";
+import { Package, Link2, Store, Sparkles, ArrowRight, UserPlus } from "lucide-react";
 
 interface MeData {
   member: { name: string | null; phone: string | null; email: string | null; oauth_provider: string | null };
@@ -54,6 +54,13 @@ export default function ComptePage() {
         : "Devenir point de vente agréé",
       show: true,
     },
+    {
+      href: "/compte/tables",
+      icon: Sparkles,
+      title: "Mes tables",
+      desc: "Connecter et piloter votre table connectée",
+      show: true,
+    },
   ];
 
   return (
@@ -68,7 +75,7 @@ export default function ComptePage() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
