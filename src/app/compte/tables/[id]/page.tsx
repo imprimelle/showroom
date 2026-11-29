@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import TableVoiceAssistant from "@/components/assistant/TableVoiceAssistant";
 
 interface TableItem {
   id: string;
@@ -69,14 +69,7 @@ export default function TableDetailPage() {
         Table {table.type === "physique" ? "physique" : "virtuelle (test)"}
       </p>
 
-      <div className="mt-8 rounded-2xl border border-dashed border-[var(--color-border-strong)] bg-[var(--color-bg-secondary)] p-8 text-center">
-        <Sparkles className="w-10 h-10 text-[var(--color-accent-amber)] mx-auto mb-3" />
-        <h2 className="font-semibold text-[var(--color-text-primary)]">L'assistant vocal arrive bientôt</h2>
-        <p className="mt-2 text-sm text-[var(--color-text-secondary)] max-w-md mx-auto">
-          Votre table est prête. La conversation vocale (Phase 2) sera branchée ici : parlez à votre
-          table, elle vous répondra en français avec le jargon ivoirien.
-        </p>
-      </div>
+      <TableVoiceAssistant tableId={table.id} />
     </div>
   );
 }
