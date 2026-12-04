@@ -13,7 +13,27 @@ services:
       - NEXT_PUBLIC_SUPABASE_URL=https://yqioyfuxviiximembver.supabase.co
       - NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_KZfNfiGqqAu2sKShjOys9Q_QtJyCKF7
       - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      # Auth admin (ADMIN_JWT_SECRET prioritaire sur ADMIN_PIN)
+      - ADMIN_JWT_SECRET=${ADMIN_JWT_SECRET}
       - ADMIN_PIN=${ADMIN_PIN}
+      # Auth espace membre + session table (QR claim)
+      - MEMBER_JWT_SECRET=${MEMBER_JWT_SECRET}
+      - TABLE_SESSION_SECRET=${TABLE_SESSION_SECRET}
+      # Assistant vocal
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY}
+      - ELEVENLABS_VOICE_ID=${ELEVENLABS_VOICE_ID}
+      # OAuth social
+      - SITE_URL=${SITE_URL}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+      - FACEBOOK_APP_ID=${FACEBOOK_APP_ID}
+      - FACEBOOK_APP_SECRET=${FACEBOOK_APP_SECRET}
+      # Paiement FedaPay
+      - FEDAPAY_API_KEY=${FEDAPAY_API_KEY}
+      - FEDAPAY_API_BASE=${FEDAPAY_API_BASE}
+      - FEDAPAY_ENV=${FEDAPAY_ENV}
+      # Notifications WhatsApp + analytics
       - NEXT_PUBLIC_FB_PIXEL_ID=${FB_PIXEL_ID}
       - WHATSAPP_QUEUE_URL=${WHATSAPP_QUEUE_URL}
     networks:

@@ -26,6 +26,13 @@ export async function POST(request: NextRequest) {
   const res = await issueOtp(phone);
   if ("error" in res) return NextResponse.json({ error: res.error }, { status: 500 });
 
-  await sendOtp(phone, res.code);
+  const sent = await sendOtp(phone, res.code);
+  if (!sent) {
+    // Fail-closed : on ne dit pas « ok » si le code n'a pas pu partir.
+    return NextResponse.json(
+      { error: "Impossible d'envoyer le code pour le moment. Réessayez." },
+      { status: 502 },
+    );
+  }
   return NextResponse.json({ ok: true });
 }
