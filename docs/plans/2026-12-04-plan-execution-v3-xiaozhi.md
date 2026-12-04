@@ -15,7 +15,7 @@
 | Transport | MQTT (état) + WebSocket (audio) | **WebSocket WSS unique** (Opus + JSON-RPC/MCP) — **MQTT abandonné** |
 | ASR | ElevenLabs Scribe | **Groq Whisper** (défaut, **secondaire** — Scribe a déjà validé le nouchi à 0,995) |
 | LLM | DeepSeek (inchangé) | DeepSeek direct (Hermès = orchestration optionnelle) |
-| TTS | ElevenLabs Flash v2.5 | **FishAudio (Fish Speech 1.5)** (défaut, clonage ivoirien hébergé sans GPU, **conditionné latence ≈ OpenAI TTS**) · fallback OpenAI `gpt-4o-mini-tts` / ElevenLabs (VIP) |
+| TTS | ElevenLabs Flash v2.5 | **FishAudio `s3-pro`** (défaut, clonage ivoirien hébergé sans GPU, **conditionné latence ≈ OpenAI TTS**) · free `s3-pro-free` (test) · fallback OpenAI `gpt-4o-mini-tts` / ElevenLabs (VIP) |
 | Wake-word / AEC / barge-in | à réécrire (ESP-SR) | **natif** Xiaozhi (wake-word « Kora », SileroVAD, AEC, full-duplex) |
 
 > **D3 du plan v2 (MQTT) est donc RÉVOQUÉE** : on ne construit jamais MQTT. Tout ce qui était « à écrire » côté firmware/transport (le gros du risque) est **fourni par Xiaozhi** ; le travail se concentre sur l'adaptation au **board custom Imprimelle**, la **validation du clonage TTS ivoirien** (le vrai point dur) et une **vérification rapide du STT nouchi** (secondaire).
@@ -64,7 +64,7 @@
 | **D4** | Ré-appairage = **bouton physique** sur la table | ✅ (28/11) |
 | **D5** | Sécurité claim : jeton 128 bits hashé + consommé + rate-limit | ✅ (28/11) |
 | **D6** | Firmware `xiaozhi-esp32` (ESP-IDF ≥ 6.0.1, branche `release/v6.1`) | ✅ (03/12) |
-| **D7** | ASR Groq Whisper (secondaire) · LLM DeepSeek · TTS **FishAudio (Fish Speech 1.5)** défaut, conditionné latence ≈ OpenAI TTS | ✅ (03/12) |
+| **D7** | ASR Groq Whisper (secondaire) · LLM DeepSeek · TTS **FishAudio `s3-pro`** défaut (gratuit `s3-pro-free` pour tests), conditionné latence ≈ OpenAI TTS | ✅ (04/12) |
 | **D8** | Outils MCP : device-side (éclairage, réactivité audio, état) + server-side (deep-links, WhatsApp) | ✅ (03/12) |
 | **D9** | **Le TTS est le vrai point dur** (accent ivoirien + prononciation du nouchi) ; le STT est secondaire (Scribe 0,995 déjà validé) | ✅ (04/12) |
 
@@ -80,7 +80,7 @@
 - **T0.3** Appliquer les migrations à Supabase (SQL Editor / Management API — pas de dossier `supabase/`) : `migration-tables.sql` (déjà appliquée) → `migration-tables-claim.sql` (**nouvelle** : `claim_token_hash`, `claim_token_expires_at`, `claimed_at`, `owner_label`).
 - **T0.4** Déployer + vérifier (HTTP 200, CSS compilé, admin login `{pin:2020}` → `{success:true}`).
 - **T0.5** **Spike STT nouchi (secondaire, rapide)** : 10–20 échantillons ivoiriens réels, **2 formats** (webm navigateur ET PCM 16 kHz mono proche du firmware), **Groq Whisper uniquement** (⚠️ FunASR/SenseVoice ne fait pas le français). Objectif : confirmer que Whisper suit la baseline Scribe (0,995) — risque faible, le LLM compense les petites erreurs.
-- **T0.6** **Spike TTS (🔴 le vrai go/no-go)** : (a) **clonage ivoirien FishAudio** — 2–3 échantillons de voix ivoirienne (**fournis par l'utilisateur le moment venu**, 04/12) → juger à l'écoute si l'accent est naturel et le nouchi bien prononcé ; (b) **latence** — lancer `tts-latency-test.py` (mesure TTFB streaming FishAudio vs durée totale OpenAI). **Décision : FishAudio définitif si latence ≈ OpenAI TTS**, sinon fallback OpenAI `gpt-4o-mini-tts`.
+- **T0.6** **Spike TTS (🔴 le vrai go/no-go)** : (a) **clonage ivoirien FishAudio `s3-pro`** — 2–3 échantillons de voix ivoirienne (**fournis par l'utilisateur le moment venu**, 04/12) → juger à l'écoute si l'accent est naturel et le nouchi bien prononcé ; (b) **latence ✅ mesurée (04/12)** — `s3-pro-free` : **TTFB streaming ~350 ms, total ~1 s** (lancer `tts-latency-test.py` pour confirmer). **Décision : FishAudio `s3-pro` définitif si latence ≈ OpenAI TTS**, sinon fallback OpenAI `gpt-4o-mini-tts`. ⚠️ `s3-pro` exige du **crédit API** (15 $/M octets) — à provisionner avant le clonage.
 
 **Livrable :** site en prod avec migrations claim appliquées + verdicts STT nouchi ET TTS (clonage ivoirien + latence) documentés.
 
@@ -106,7 +106,7 @@
 > Le QR devient l'appairage réel ; Xiaozhi fournit la fluidité (wake-word, AEC, barge-in).
 
 - **T2.0** Commander le matériel (gates T0.5 + T0.6 validés) : **ESP32-S3-WROOM-1-N16R8**, micro **INMP441**, 2× **MAX98357A**, 2× **HP 4 Ω/3 W**, **MOSFET logic-level** (AO3400A/IRLZ44N — jamais IRFZ44N en 3,3 V), **TTP223**, rubans LED COB/néon (PWM LEDC 4 canaux), alim 12 V + buck 5 V, **bouton physique de ré-appairage** (D4). *(BOM ≈ 40–50 $/table.)*
-- **T2.1** Déployer **`xiaozhi-esp32-server`** (Docker, réseau `assoai_network`) : config ASR **Groq Whisper**, LLM **DeepSeek**, TTS **FishAudio (Fish Speech 1.5, clonage ivoirien hébergé)** — fallback OpenAI `gpt-4o-mini-tts` / EdgeTTS (démarrage). FishAudio s'intègre via l'adaptateur `custom` (pas de backend natif). OTA + console de gestion.
+- **T2.1** Déployer **`xiaozhi-esp32-server`** (Docker, réseau `assoai_network`) : config ASR **Groq Whisper**, LLM **DeepSeek**, TTS **FishAudio `s3-pro` (clonage ivoirien hébergé)** — fallback OpenAI `gpt-4o-mini-tts` / EdgeTTS (démarrage). FishAudio s'intègre via l'adaptateur `custom` (pas de backend natif). ⚠️ le modèle se passe en **header** `model:` (pas dans le corps). OTA + console de gestion.
 - **T2.2** **Profil board custom Imprimelle** (`xiaozhi-esp32`, ESP-IDF ≥ 6.0.1, branche `release/v6.1` — pas le tag, bug Wi-Fi C3) : `git submodule update --init --recursive` + `export.sh` + `idf.py fullclean`. Câblage **par numéro de GPIO** (jamais le schéma physique du DevKit) ; strapping GPIO0/3/45/46.
 - **T2.3** **MCP device-side** (`McpServer::AddTool`) : `table_set_lighting(mode, color_hex, brightness)`, `table_audio_reactive(enabled, sensitivity)`, `table_get_status()`.
 - **T2.4** Connexion WSS + wake-word « Kora » + VAD + OTA. Vérifier le **full-duplex/AEC** en salle réelle (🔴 piège : INMP441+MAX98357A = `NoAudioCodec`, AEC incertaine — prévoir montée **ES7210 + ES8311 + 2 mics** si le barge-in échoue).
@@ -136,7 +136,7 @@
 
 ### Transverse (en continu dès Phase 2)
 - **RGPD** : aucun stockage audio (voix = biométrie), consentement explicite.
-- **Coût** : quota + suivi — ~7 FCFA/conversation (~5 $/table/mois à 15 min/jour ; flotte 100 tables ≈ 510 $/mois avec FishAudio). Financé par abonnement client (**5 000 FCFA/mois/table**, tranché 04/12).
+- **Coût** : quota + suivi — ~7 FCFA/conversation (~5 $/table/mois à 15 min/jour ; flotte 100 tables ≈ 510 $/mois avec FishAudio). **Tarif FishAudio = 15 $/M octets UTF-8** (≈180 000 mots / 12 h de parole) pour tous les modèles TTS standard. Financé par abonnement client (**5 000 FCFA/mois/table**, tranché 04/12). ⚠️ **Concurrence** : pay-as-you-go = 5 requêtes simultanées ; Starter 20 $/mois = 10 ; Scale 500 $/mois = 50 — une flotte en prod devra monter de plan.
 - **Voix** : bascule table par table (FishAudio défaut / OpenAI / ElevenLabs VIP) via config serveur.
 - **Sécurité serveur** : le serveur xiaozhi n'a pas passé d'évaluation de sécurité réseau (README) — durcir (auth, TLS, rate-limit) avant exposition publique.
 
@@ -175,6 +175,7 @@ Phase 0 (2 j) ──► Phase 1 (5 j, logiciel) ──► jalon « un scan, on p
 | Risque | Gravité | Mitigation |
 |---|---|---|
 | **Clonage ivoirien FishAudio non naturel / prononciation nouchi mauvaise / latence > OpenAI TTS** | 🔴 Élevée | Spike T0.6 (clonage + `tts-latency-test.py`) ; fallback OpenAI `gpt-4o-mini-tts` / ElevenLabs VIP |
+| Modèle TTS FishAudio mal nommé (`fish-speech-1.5` = génération S1 dépréciée) | ✅ Résolu | S1 retiré 31/12/2026 → **`s3-pro`** (recommandé) / `s3-pro-free` ; modèle passé en header `model:` |
 | STT Whisper faible sur le nouchi | 🟡 Moyenne | Spike T0.5 (rapide) ; repli Scribe ; le LLM compense |
 | AEC/écho full-duplex sur `NoAudioCodec` | 🟡 Moyenne | montée ES7210+ES8311+2 mics si barge-in échoue |
 | Adaptation firmware au board custom sous-estimée | 🟡 Moyenne | 1–2 sem budgétées ; profil minimal d'abord (éclairage + présence) |
