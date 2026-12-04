@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { JWT_SECRET } from "@/lib/admin/secret";
 import { MEMBER_JWT_SECRET, MEMBER_COOKIE } from "@/lib/member/secret";
+import { TABLE_JWT_SECRET, TABLE_COOKIE } from "@/lib/table/secret";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -75,6 +76,38 @@ export async function middleware(request: NextRequest) {
     try {
       const { payload } = await jwtVerify(token, MEMBER_JWT_SECRET);
       if (payload.role !== "member") throw new Error("bad role");
+      return NextResponse.next({ request: { headers: requestHeaders } });
+    } catch {
+      return NextResponse.json({ error: "Session expirée" }, { status: 401 });
+    }
+  }
+
+  // Protect table space (/t/*) — exclude the claim page.
+  if (pathname.startsWith("/t/") && !pathname.startsWith("/t/claim")) {
+    const token = request.cookies.get(TABLE_COOKIE)?.value;
+    if (!token) {
+      return NextResponse.redirect(new URL("/t/claim?error=expired", request.url));
+    }
+    try {
+      const { payload } = await jwtVerify(token, TABLE_JWT_SECRET);
+      if (payload.role !== "table_owner") throw new Error("bad role");
+      return NextResponse.next({ request: { headers: requestHeaders } });
+    } catch {
+      const response = NextResponse.redirect(new URL("/t/claim?error=expired", request.url));
+      response.cookies.delete(TABLE_COOKIE);
+      return response;
+    }
+  }
+
+  // Protect table API routes — exclude the claim endpoint.
+  if (pathname.startsWith("/api/tables/") && !pathname.startsWith("/api/tables/claim")) {
+    const token = request.cookies.get(TABLE_COOKIE)?.value;
+    if (!token) {
+      return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+    }
+    try {
+      const { payload } = await jwtVerify(token, TABLE_JWT_SECRET);
+      if (payload.role !== "table_owner") throw new Error("bad role");
       return NextResponse.next({ request: { headers: requestHeaders } });
     } catch {
       return NextResponse.json({ error: "Session expirée" }, { status: 401 });

@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getMemberIdFromRequest } from "@/lib/member/auth";
+import { getTableIdFromRequest } from "@/lib/table/auth";
 import { synthesize } from "@/lib/assistant/elevenlabs";
 
-export async function POST(request: NextRequest) {
-  const memberId = await getMemberIdFromRequest(request);
-  if (!memberId) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const tableId = await getTableIdFromRequest(request);
+  if (!tableId || tableId !== id) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
   let body: unknown;
   try {
@@ -12,7 +16,8 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: "Requête invalide" }, { status: 400 });
   }
-  const text = typeof body === "object" && body !== null ? (body as { text?: unknown }).text : undefined;
+  const text =
+    typeof body === "object" && body !== null ? (body as { text?: unknown }).text : undefined;
   if (typeof text !== "string" || !text.trim()) {
     return NextResponse.json({ error: "Texte manquant" }, { status: 400 });
   }

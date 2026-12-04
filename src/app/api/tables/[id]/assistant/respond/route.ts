@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getMemberIdFromRequest } from "@/lib/member/auth";
+import { getTableIdFromRequest } from "@/lib/table/auth";
 import { respond } from "@/lib/assistant/llm";
 
 const bodySchema = z.object({
-  tableId: z.string().uuid(),
   messages: z
     .array(
       z.object({
@@ -17,9 +16,13 @@ const bodySchema = z.object({
     .max(20),
 });
 
-export async function POST(request: NextRequest) {
-  const memberId = await getMemberIdFromRequest(request);
-  if (!memberId) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const tableId = await getTableIdFromRequest(request);
+  if (!tableId || tableId !== id) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
   let body: unknown;
   try {
@@ -30,20 +33,16 @@ export async function POST(request: NextRequest) {
   const parsed = bodySchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Données invalides" }, { status: 400 });
 
-  const { tableId, messages } = parsed.data;
-
-  // La table doit appartenir au membre connecté.
   const admin = createAdminClient();
   const { data: table } = await admin
     .from("showroom_tables")
     .select("id")
-    .eq("id", tableId)
-    .eq("member_id", memberId)
+    .eq("id", id)
     .maybeSingle();
   if (!table) return NextResponse.json({ error: "Table introuvable" }, { status: 404 });
 
   try {
-    const { reply, toolCalls } = await respond(messages);
+    const { reply, toolCalls } = await respond(parsed.data.messages);
     return NextResponse.json({ reply, toolCalls });
   } catch (e) {
     return NextResponse.json(

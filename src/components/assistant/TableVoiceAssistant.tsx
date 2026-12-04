@@ -73,7 +73,7 @@ export default function TableVoiceAssistant({ tableId }: { tableId: string }) {
     try {
       const fd = new FormData();
       fd.append("audio", blob, "voice.webm");
-      const r = await fetch("/api/member/assistant/transcribe", { method: "POST", body: fd });
+      const r = await fetch(`/api/tables/${tableId}/assistant/transcribe`, { method: "POST", body: fd });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "Transcription impossible");
       const userText: string = (d.text || "").trim();
@@ -86,10 +86,10 @@ export default function TableVoiceAssistant({ tableId }: { tableId: string }) {
       setMessages(withUser);
       setStatus("thinking");
 
-      const rr = await fetch("/api/member/assistant/respond", {
+      const rr = await fetch(`/api/tables/${tableId}/assistant/respond`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tableId, messages: withUser }),
+        body: JSON.stringify({ messages: withUser }),
       });
       const dd = await rr.json();
       if (!rr.ok) throw new Error(dd.error || "Assistant indisponible");
@@ -99,7 +99,7 @@ export default function TableVoiceAssistant({ tableId }: { tableId: string }) {
       setToolCalls(dd.toolCalls || []);
       setStatus("speaking");
 
-      const sr = await fetch("/api/member/assistant/speak", {
+      const sr = await fetch(`/api/tables/${tableId}/assistant/speak`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: dd.reply }),
