@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import TableVoiceAssistant from "@/components/assistant/TableVoiceAssistant";
+import TableCockpit from "@/components/table/TableCockpit";
 
 interface TableInfo {
   id: string;
@@ -87,7 +88,8 @@ export default function TableControlPage() {
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="mt-6 space-y-6">
+        <TableCockpit tableId={id} />
         <TableVoiceAssistant tableId={id} />
       </div>
     </div>

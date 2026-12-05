@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { QRCodeSVG } from "qrcode.react";
 
 interface TableItem {
   id: string;
@@ -102,8 +103,16 @@ export default function TableDetailPage() {
             {qrLoading ? "Génération…" : "Générer un lien de connexion"}
           </button>
           {claimUrl && (
-            <div className="mt-3 break-all rounded-lg bg-[var(--color-bg-tertiary)] p-3 text-xs text-[var(--color-text-secondary)]">
-              {claimUrl}
+            <div className="mt-4 flex flex-col items-start gap-3">
+              <div className="rounded-xl bg-white p-3 border border-[var(--color-border-default)]">
+                <QRCodeSVG value={claimUrl} size={168} level="M" />
+              </div>
+              <p className="text-xs text-[var(--color-text-tertiary)]">
+                Scannez ce QR pour connecter un appareil à cette table.
+              </p>
+              <div className="break-all rounded-lg bg-[var(--color-bg-tertiary)] p-3 text-xs text-[var(--color-text-secondary)]">
+                {claimUrl}
+              </div>
             </div>
           )}
           {qrError && <p className="mt-2 text-sm text-[var(--color-error)]">{qrError}</p>}
