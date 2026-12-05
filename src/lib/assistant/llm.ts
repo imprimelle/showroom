@@ -51,7 +51,7 @@ export async function respond(
         } catch {
           args = {};
         }
-        const result = executeTool(name, args);
+        const result = await executeTool(name, args);
         toolCalls.push({ name, args, result });
         history.push({ role: "tool", tool_call_id: tc.id, content: result });
       }
