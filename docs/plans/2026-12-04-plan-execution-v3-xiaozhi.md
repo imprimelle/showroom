@@ -14,7 +14,7 @@
 | Serveur temps réel | FastAPI custom + relais | **`xiaozhi-esp32-server`** (Docker) |
 | Transport | MQTT (état) + WebSocket (audio) | **WebSocket WSS unique** (Opus + JSON-RPC/MCP) — **MQTT abandonné** |
 | ASR | ElevenLabs Scribe | **Groq Whisper** (défaut, **secondaire** — Scribe a déjà validé le nouchi à 0,995) |
-| LLM | DeepSeek (inchangé) | DeepSeek direct (Hermès = orchestration optionnelle) |
+| LLM | DeepSeek (inchangé) | DeepSeek direct — **Hermès abandonné** (05/12) |
 | TTS | ElevenLabs Flash v2.5 | **FishAudio `s3-pro`** (défaut, clonage ivoirien hébergé sans GPU, **conditionné latence ≈ OpenAI TTS**) · free `s3-pro-free` (test) · fallback OpenAI `gpt-4o-mini-tts` / ElevenLabs (VIP) |
 | Wake-word / AEC / barge-in | à réécrire (ESP-SR) | **natif** Xiaozhi (wake-word « Kora », SileroVAD, AEC, full-duplex) |
 
@@ -67,6 +67,8 @@
 | **D7** | ASR Groq Whisper (secondaire) · LLM DeepSeek · TTS **FishAudio `s3-pro`** défaut (gratuit `s3-pro-free` pour tests), conditionné latence ≈ OpenAI TTS | ✅ (04/12) |
 | **D8** | Outils MCP : device-side (éclairage, réactivité audio, état) + server-side (deep-links, WhatsApp) | ✅ (03/12) |
 | **D9** | **Le TTS est le vrai point dur** (accent ivoirien + prononciation du nouchi) ; le STT est secondaire (Scribe 0,995 déjà validé) | ✅ (04/12) |
+| **D10** | **Full-duplex d'emblée** (Xiaozhi, barge-in natif `SendAbortSpeaking`) — implique un board custom **AEC-capable** (ES7210+ES8311+2 mics), PAS le `NoAudioCodec` INMP441 | ✅ (05/12) |
+| **D11** | **Hermès abandonné** — le LLM est **DeepSeek direct** (Xiaozhi fournit déjà mémoire/voiceprint/knowledge base) | ✅ (05/12) |
 
 ---
 
@@ -105,11 +107,11 @@
 ### Phase 2 — Table physique Xiaozhi (J7 → J21) · *hardware + serveur*
 > Le QR devient l'appairage réel ; Xiaozhi fournit la fluidité (wake-word, AEC, barge-in).
 
-- **T2.0** Commander le matériel (gates T0.5 + T0.6 validés) : **ESP32-S3-WROOM-1-N16R8**, micro **INMP441**, 2× **MAX98357A**, 2× **HP 4 Ω/3 W**, **MOSFET logic-level** (AO3400A/IRLZ44N — jamais IRFZ44N en 3,3 V), **TTP223**, rubans LED COB/néon (PWM LEDC 4 canaux), alim 12 V + buck 5 V, **bouton physique de ré-appairage** (D4). *(BOM ≈ 40–50 $/table.)*
+- **T2.0** Commander le matériel (gates T0.5 + T0.6 validés) : **ESP32-S3-WROOM-1-N16R8**, **codec full-duplex ES7210 (ADC 2 mics) + ES8311 (DAC)** (décision O3 — PAS le `NoAudioCodec` INMP441), 2× **HP 4 Ω/3 W**, **MOSFET logic-level** (AO3400A/IRLZ44N — jamais IRFZ44N en 3,3 V), **TTP223**, rubans LED COB/néon (PWM LEDC 4 canaux), alim 12 V + buck 5 V, **bouton physique de ré-appairage** (D4). *(BOM ≈ 40–50 $/table.)*
 - **T2.1** Déployer **`xiaozhi-esp32-server`** (Docker, réseau `assoai_network`) : config ASR **Groq Whisper**, LLM **DeepSeek**, TTS **FishAudio `s3-pro` (clonage ivoirien hébergé, Voice ID `123cf2b9b63a4b30abbb43898ddd048a`)** — fallback OpenAI `gpt-4o-mini-tts` / EdgeTTS (démarrage). FishAudio s'intègre via l'adaptateur `custom` (pas de backend natif). ⚠️ le modèle se passe en **header** `model:` (pas dans le corps). OTA + console de gestion.
 - **T2.2** **Profil board custom Imprimelle** (`xiaozhi-esp32`, ESP-IDF ≥ 6.0.1, branche `release/v6.1` — pas le tag, bug Wi-Fi C3) : `git submodule update --init --recursive` + `export.sh` + `idf.py fullclean`. Câblage **par numéro de GPIO** (jamais le schéma physique du DevKit) ; strapping GPIO0/3/45/46.
 - **T2.3** **MCP device-side** (`McpServer::AddTool`) : `table_set_lighting(mode, color_hex, brightness)`, `table_audio_reactive(enabled, sensitivity)`, `table_get_status()`.
-- **T2.4** Connexion WSS + wake-word « Kora » + VAD + OTA. Vérifier le **full-duplex/AEC** en salle réelle (🔴 piège : INMP441+MAX98357A = `NoAudioCodec`, AEC incertaine — prévoir montée **ES7210 + ES8311 + 2 mics** si le barge-in échoue).
+- **T2.4** Connexion WSS + wake-word « Kora » + VAD + OTA. **Full-duplex d'emblée** (décision O3) : board custom **ES7210 + ES8311 + 2 mics** (AEC-capable), barge-in natif `SendAbortSpeaking`. Valider l'AEC en salle réelle.
 - **T2.5** QR physique : généré au provisionnement, imprimé sur label fourni avec la table. Ré-appairage par **bouton physique** → nouveau jeton → re-scan.
 - **T2.6** État temps réel : fan-out vers `/t/[id]`.
 
@@ -164,9 +166,9 @@ Phase 0 (2 j) ──► Phase 1 (5 j, logiciel) ──► jalon « un scan, on p
 |---|---|---|---|
 | **O1** | ~~Procédure de déploiement~~ → **RÉSOLU (04/12)** : `tar + scp` du standalone (prod = `node:22-alpine` + bind-mount) ; l'image `ghcr.io` est vestigiale | — | ✅ résolu |
 | **O2** | ~~Voix TTS finale~~ → **DÉCIDÉ (04/12)** : FishAudio Fish Speech 1.5 (défaut), conditionné latence ≈ OpenAI TTS (spike T0.6) ; fallback OpenAI `gpt-4o-mini-tts` / ElevenLabs VIP | — | ✅ résolu |
-| **O3** | **Full-duplex strict vs « half-duplex assisté AEC »** en cas d'échec AEC sur `NoAudioCodec` | Matériel Phase 2 (ES7210/ES8311 ?) | trancher après test en salle réelle |
+| **O3** | ~~Full-duplex strict vs half-duplex~~ → **RÉSOLU (05/12) : full-duplex d'emblée** (Xiaozhi) — board custom AEC-capable ES7210+ES8311+2 mics | — | ✅ résolu |
 | **O4** | **Budget matériel** (≈ 40–50 $/table) | Débloque Phase 2 | ✅ **l'utilisateur commande lui-même** (04/12) |
-| **O5** | **Hermès comme cerveau** (mémoire/outils, +latence) vs DeepSeek direct | Phase 2+ | démarrer DeepSeek direct, brancher Hermès plus tard |
+| **O5** | ~~Hermès comme cerveau~~ → **RÉSOLU (05/12) : DeepSeek direct, Hermès abandonné** | — | ✅ résolu |
 
 ---
 
@@ -177,7 +179,7 @@ Phase 0 (2 j) ──► Phase 1 (5 j, logiciel) ──► jalon « un scan, on p
 | **Clonage ivoirien FishAudio non naturel / prononciation nouchi mauvaise / latence > OpenAI TTS** | 🔴 Élevée | Spike T0.6 (clonage + `tts-latency-test.py`) ; fallback OpenAI `gpt-4o-mini-tts` / ElevenLabs VIP |
 | Modèle TTS FishAudio mal nommé (`fish-speech-1.5` = génération S1 dépréciée) | ✅ Résolu | S1 retiré 31/12/2026 → **`s3-pro`** (recommandé) / `s3-pro-free` ; modèle passé en header `model:` |
 | STT Whisper faible sur le nouchi | 🟡 Moyenne | Spike T0.5 (rapide) ; repli Scribe ; le LLM compense |
-| AEC/écho full-duplex sur `NoAudioCodec` | 🟡 Moyenne | montée ES7210+ES8311+2 mics si barge-in échoue |
+| AEC/écho full-duplex en salle bruyante | 🟡 Moyenne | board custom ES7210+ES8311+2 mics d'emblée (D10) ; valider l'AEC sur site réel |
 | Adaptation firmware au board custom sous-estimée | 🟡 Moyenne | 1–2 sem budgétées ; profil minimal d'abord (éclairage + présence) |
 | Claim détourné (QR photographié) | 🟡 Moyenne | jeton 128 bits consommé + rate-limit ; scratch-off PIN en V2 |
 | EdgeTTS (non officiel) en fallback | 🟡 Moyenne | fallback OpenAI TTS ; EdgeTTS jamais en prod standard |
