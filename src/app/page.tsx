@@ -251,7 +251,6 @@ export default async function HomePage() {
               <Link key={p.id} href={`/collection/${p.slug}`} className="relative aspect-square rounded-2xl overflow-hidden group">
                 <img
                   src={imgProxyUrl(p.main_image_url, 400, 400)}
-                  srcSet={`${imgProxyUrl(p.main_image_url, 400, 400)} 400w, ${imgProxyUrl(p.main_image_url, 600, 600)} 600w, ${imgProxyUrl(p.main_image_url, 900, 900)} 900w`}
                   sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
                   alt={p.name}
                   loading="lazy"

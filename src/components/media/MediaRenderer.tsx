@@ -128,13 +128,10 @@ export function MediaRenderer({
     );
   }
 
-  // srcset responsif (même ratio, plusieurs largeurs) — uniquement si `sizes` est fourni.
-  const srcSet =
-    sizes && imgHeight != null
-      ? [480, 768, 1200, 1600]
-          .map((w) => `${imgProxyUrl(url, w, Math.round((imgHeight / imgWidth) * w))} ${w}w`)
-          .join(", ")
-      : undefined;
+  // srcset responsif — désactivé tant que le proxy de redimensionnement Supabase est
+  // indisponible (FeatureNotEnabled) : toutes les largeurs pointeraient sur le même
+  // fichier original, ce qui provoquerait des téléchargements redondants.
+  const srcSet = undefined as string | undefined;
 
   return (
     <img

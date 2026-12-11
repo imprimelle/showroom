@@ -104,7 +104,6 @@ export function ProductCard({ product, sizes = DEFAULT_SIZES, animateAddToCart =
             {!imgLoaded && <div className="absolute inset-0 skeleton" />}
             <img
               src={imgProxyUrl(product.main_image_url, 600, 800)}
-              srcSet={`${imgProxyUrl(product.main_image_url, 400, 533)} 400w, ${imgProxyUrl(product.main_image_url, 600, 800)} 600w, ${imgProxyUrl(product.main_image_url, 900, 1200)} 900w`}
               sizes={sizes}
               alt={product.name}
               loading="lazy"
