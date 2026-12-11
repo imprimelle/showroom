@@ -9,7 +9,7 @@ import { LazyChoiceGuide } from "@/components/decision/LazyChoiceGuide";
 import { Button } from "@/components/ui/Button";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { EditableText } from "@/components/admin/content/EditableText";
-import { imgProxyUrl } from "@/lib/images";
+import { imgProxyUrl, srcSet } from "@/lib/images";
 import { getMinPrice } from "@/lib/utils";
 import { ArrowRight } from "lucide-react";
 import type { ShowcaseProduct } from "@/lib/products";
@@ -251,6 +251,7 @@ export default async function HomePage() {
               <Link key={p.id} href={`/collection/${p.slug}`} className="relative aspect-square rounded-2xl overflow-hidden group">
                 <img
                   src={imgProxyUrl(p.main_image_url, 400, 400)}
+                  srcSet={srcSet(p.main_image_url, [400, 600, 900])}
                   sizes="(max-width: 767px) 50vw, (max-width: 1023px) 33vw, 25vw"
                   alt={p.name}
                   loading="lazy"

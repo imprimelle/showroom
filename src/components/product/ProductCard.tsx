@@ -7,7 +7,7 @@ import { useWishlistStore } from "@/stores/wishlist";
 import { flyToCart } from "@/stores/fly-to-cart";
 import { useRemisesStore } from "@/stores/remises";
 import { computePrice } from "@/lib/remises";
-import { imgProxyUrl } from "@/lib/images";
+import { imgProxyUrl, srcSet } from "@/lib/images";
 import { getMinPrice, cn } from "@/lib/utils";
 import { useFormatPrice } from "@/stores/currency";
 import type { ShowcaseProduct } from "@/lib/products";
@@ -104,6 +104,7 @@ export function ProductCard({ product, sizes = DEFAULT_SIZES, animateAddToCart =
             {!imgLoaded && <div className="absolute inset-0 skeleton" />}
             <img
               src={imgProxyUrl(product.main_image_url, 600, 800)}
+              srcSet={srcSet(product.main_image_url, [400, 600, 900])}
               sizes={sizes}
               alt={product.name}
               loading="lazy"

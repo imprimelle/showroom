@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { imgProxyUrl } from "@/lib/images";
+import { imgProxyUrl, srcSet as buildSrcSet } from "@/lib/images";
 import { isVideoUrl } from "@/lib/utils";
 
 interface MediaRendererProps {
@@ -128,10 +128,9 @@ export function MediaRenderer({
     );
   }
 
-  // srcset responsif — désactivé tant que le proxy de redimensionnement Supabase est
-  // indisponible (FeatureNotEnabled) : toutes les largeurs pointeraient sur le même
-  // fichier original, ce qui provoquerait des téléchargements redondants.
-  const srcSet = undefined as string | undefined;
+  // srcset responsif — s'appuie sur les variantes webp pré-générées
+  // (images-derived). Uniquement si `sizes` est fourni.
+  const srcSet = sizes ? buildSrcSet(url, [400, 600, 900, 1200]) : undefined;
 
   return (
     <img
