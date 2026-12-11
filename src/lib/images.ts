@@ -35,6 +35,13 @@ function snapWidth(width: number): number {
   return sorted.find((w) => w >= width) ?? sorted[sorted.length - 1];
 }
 
+/**
+ * Certaines sources sont plus petites que 900/1200 px. Pour que le front puisse
+ * toujours construire une URL valide sans requête préalable, le batch génère
+ * TOUTES les largeurs de VARIANT_WIDTHS, y compris au-delà de la largeur source
+ * (léger upscale plafonné). Le rendu reste net à l'écran car ces images ne sont
+ * affichées qu'en vignette ; cela évite tout 404 et tout clignotement.
+ */
 function derivedUrlFor(url: string, width: number): string | null {
   const path = url.split('/storage/v1/object/public/')[1];
   if (!path) return null;

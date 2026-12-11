@@ -63,7 +63,9 @@ export async function buildVariants(
   const out: Array<{ width: number; key: string; buffer: Buffer }> = [];
 
   for (const width of VARIANT_WIDTHS) {
-    if (width > srcWidth) continue; // pas d'upscale
+    // Génération de TOUTES les largeurs, même au-delà de la source : le front
+    // construit l'URL sans connaître les dimensions d'origine, une variante
+    // absente provoquerait un 404. (L'image est agrandie, poids négligeable.)
     const key = derivedKey(sourceUrl, width);
     if (!key) continue;
 

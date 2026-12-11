@@ -114,7 +114,10 @@ async function processOne(src, existingKeys) {
   const srcWidth = meta.width ?? 0;
 
   for (const v of missing) {
-    if (v.w > srcWidth) continue; // pas d'upscale
+    // Toutes les largeurs sont générées, y compris au-delà de la source : le front
+    // construit l'URL de la variante sans connaître la dimension d'origine, donc
+    // une variante manquante produirait un 404. sharp plafonne naturellement
+    // l'upscale (l'image est agrandie sans gain de détail, poids minime).
     const buf = await sharp(input)
       .rotate()
       .resize({ width: v.w, withoutEnlargement: true })
