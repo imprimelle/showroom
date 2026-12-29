@@ -351,14 +351,17 @@ export const ProductMediaViewer = forwardRef<ProductMediaViewerHandle, ProductMe
   });
   const rafRef = useRef<number | null>(null);
 
-  // Précharge les frames 360° en arrière-plan pour un rendu instantané.
+  // Précharge les frames 360° UNIQUEMENT quand la vue 360° est réellement ouverte.
+  // Avant : toutes les frames étaient téléchargées dès l'ouverture de la fiche
+  // produit (42 images en pleine résolution), même si le visiteur ne cliquait
+  // jamais sur « 360° » → plus de 4,7 Mo d'egress par visite (quota Supabase).
   useEffect(() => {
-    if (!threeSixtyEnabled) return;
+    if (!threeSixtyEnabled || view !== "360") return;
     (images360 || []).forEach((url) => {
       const img = new Image();
       img.src = url;
     });
-  }, [threeSixtyEnabled, images360]);
+  }, [threeSixtyEnabled, images360, view]);
 
   // Incitation à la rotation : tant que l'utilisateur n'a pas interagi, le produit
   // tourne doucement sur lui-même (aller-retour), comme s'il était effleuré par un
@@ -609,7 +612,7 @@ export const ProductMediaViewer = forwardRef<ProductMediaViewerHandle, ProductMe
                         </span>
                       </span>
                     ) : (
-                      <img src={item.url} alt={item.alt} className="h-full w-full object-cover" />
+                      <img src={imgProxyUrl(item.url, 160, 160)} alt={item.alt} className="h-full w-full object-cover" />
                     )}
                   </button>
                 ))}
